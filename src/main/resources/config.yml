@@ -1,0 +1,11 @@
+# W instancji queue instalator zmienia role na queue.
+role: lobby
+
+# Klucze muszą odpowiadać nazwom serwerów gier z [servers] w Velocity.
+servers:
+  survival:
+    label: Survival
+    icon: GRASS_BLOCK
+  minigames:
+    label: Minigry
+    icon: FIREWORK_ROCKET

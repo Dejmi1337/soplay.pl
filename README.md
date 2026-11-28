@@ -1,57 +1,66 @@
 <!-- coderabbit-ai-generated:v1 -->
 
-# SoPlay.pl — poczekalnie Minecraft
+<!-- coderabbit-ai-generated-section:v1:036039b0a7c041336109c1e697d39f1fe108c3958e2e5359675f456d8527999e -->
 
-Projekt uruchamia proxy **Velocity 3.5.1** i dwie poczekalnie **Paper 1.21.11**. Gracze łączą się tylko z Velocity na porcie **25565**. Paczka zawiera plugin, skrypty i ustawienia poczekalni; Paper nie wymaga żadnych dodatkowych pluginów.
+# SoPlay.pl — lobby i kolejka Minecraft
+
+Sieć składa się z proxy **Velocity 3.5.1**, dwóch lobby i osobnej poczekalni w voidzie na **Paper 1.21.11**. Gracze wchodzą przez Velocity na porcie **25565**. Ten sam plik JAR zawiera oba pluginy: Velocity obsługuje kolejkę i transfery, a Paper generuje mapę lobby, obsługuje NPC i menu oraz chroni poczekalnie.
 
 ## Uruchomienie na Linuksie
 
-Wymagane: Java 21, Bash, curl, OpenSSL i narzędzia GNU (`sha256sum`, `sed`). Wersje silników są przypięte. Instalator pobiera brakujące JAR-y z PaperMC i sprawdza ich SHA-256. Paper pobierze też przy pierwszym uruchomieniu oficjalny plik serwera Mojang.
+Wymagane: Java 21, Maven (budowanie), Bash, curl, OpenSSL i narzędzia GNU. Instalator pobiera przypięte wersje silników z PaperMC i sprawdza ich SHA-256. Paper pobiera też przy pierwszym uruchomieniu oficjalny plik serwera Mojang.
 
 ```bash
-# Ten krok dotyczy klonu repozytorium. Paczka zawiera już gotowy plugin.
 mvn -B verify
 cd deploy
 bash setup.sh
 ```
 
-Jeśli pobierasz gotową paczkę ZIP, rozpakuj ją i zacznij od `bash setup.sh` w katalogu `deploy`. Jeśli masz wszystkie trzy opcjonalne części Paper, połóż je obok pliku `setup.sh` i przed instalacją połącz je tak:
+Jeśli masz gotowy JAR, włóż go do `deploy/downloads/soplay-lobby.jar` i uruchom `bash setup.sh` z katalogu `deploy`. Przy budowaniu ze źródeł usuń starszą kopię JAR z `deploy/downloads/`, aby instalator wziął aktualny plik z `target/`.
+
+Przeczytaj [Minecraft EULA](https://aka.ms/MinecraftEULA). Jeśli ją akceptujesz, ustaw `eula=true` w `network/queue/eula.txt`, `network/lobby-1/eula.txt` i `network/lobby-2/eula.txt`. Uruchom każdy proces w osobnej sesji:
 
 ```bash
-cat paper-1.21.11-132.jar.part-{01,02,03} > downloads/paper.jar
-```
-
-Przeczytaj [Minecraft EULA](https://aka.ms/MinecraftEULA). Jeśli ją akceptujesz, ustaw `eula=true` w `network/lobby-1/eula.txt` i `network/lobby-2/eula.txt`. Uruchom każdy proces w osobnej sesji:
-
-```bash
+bash start.sh queue
 bash start.sh lobby-1
 bash start.sh lobby-2
 bash start.sh proxy
 ```
 
-Procesy Paper nasłuchują na `127.0.0.1:25566` i `127.0.0.1:25567`. Udostępnij graczom wyłącznie port Velocity. Velocity weryfikuje konta, a Paper przyjmuje dane graczy przez [Velocity Modern Forwarding](https://docs.papermc.io/velocity/player-information-forwarding/). Instalator generuje wspólny sekret przy pierwszym uruchomieniu; nie udostępniaj go ani katalogu `network/`. Przy rozłożeniu serwerów na kilka maszyn użyj prywatnej sieci, ogranicz regułami zapory dostęp do portów Paper do hosta proxy i skonfiguruj ten sam sekret na wszystkich backendach.
+Paper nasłuchuje lokalnie na portach `25569` (kolejka), `25566` i `25567` (lobby). Udostępnij graczom wyłącznie port Velocity. Velocity weryfikuje konta, a Paper przyjmuje dane graczy przez [Velocity Modern Forwarding](https://docs.papermc.io/velocity/player-information-forwarding/). Instalator generuje wspólny sekret. Nie udostępniaj sekretu ani katalogu `network/`. Przy kilku maszynach użyj prywatnej sieci, ogranicz dostęp do portów Paper do hosta proxy i ustaw ten sam sekret na backendach.
 
-## Dodanie następnej poczekalni i serwerów gier
+### Aktualizacja poprzedniej instalacji
 
-```bash
-bash setup.sh lobby-3 25568
-```
+Po wykonaniu `setup.sh` dodaj `queue = "127.0.0.1:25569"` w istniejącej sekcji `[servers]` w `network/proxy/velocity.toml`. Pozostaw `queue` poza listą `try`. Skrypt zachowuje wcześniejszy `velocity.toml`, ustawienia Paper i światy. Plugin buduje nową wyspę w obrębie 16 bloków od środka mapy, z podłogą na Y=80 oraz konstrukcjami na Y=75–86. Zrób kopię świata, jeśli wcześniej korzystałeś z tej przestrzeni. Światy utworzone od zera są w voidzie; istniejące zachowują dotychczasowy teren.
 
-Zaakceptuj EULA w nowej instancji i dodaj do istniejącej sekcji `[servers]` w `network/proxy/velocity.toml`:
+## Serwery gier
+
+W istniejącej sekcji `[servers]` dodaj działający backend gry, np.:
 
 ```toml
-lobby-1 = "127.0.0.1:25566"
-lobby-2 = "127.0.0.1:25567"
-lobby-3 = "127.0.0.1:25568"
-try = ["lobby-1", "lobby-2", "lobby-3"]
+survival = "127.0.0.1:25570"
 ```
 
-Uruchom `bash start.sh lobby-3` i zrestartuj Velocity, aby zastosować nową pulę. Serwery gier wpisuj w `[servers]` poza listą `try`; Velocity udostępnia graczom polecenie `/server <nazwa>`. W konfiguracji domyślnej gracze mogą też użyć tego polecenia do przejścia między poczekalniami.
+Skonfiguruj na nim Modern Forwarding. Wpisy gier i kolejki mają pozostać poza `try`, która zawiera wyłącznie lobby. W `network/lobby-1/plugins/SoPlayLobby/config.yml` oraz odpowiednim pliku każdego lobby dopasuj menu do swoich gier:
 
-## Rozdzielanie graczy i wydajność
+```yaml
+role: lobby
+servers:
+  survival:
+    label: Survival
+    icon: GRASS_BLOCK
+```
 
-- Przy logowaniu Velocity skanuje listę `try` i wybiera dostępną poczekalnię o najmniejszej sumie graczy i rozpoczętych połączeń. Kolejność listy rozstrzyga remisy. Plugin stosuje tę pulę także wtedy, gdy Velocity wybrało serwer wstępnie przez forced host.
-- Proxy sprawdza dostępność przez ping Minecrafta co 3 sekundy. Gdy próba wejścia nie powiedzie się przed zalogowaniem do Paper i Velocity może ją ponowić, plugin wybiera następną dostępną poczekalnię bez powtarzania tej samej próby.
-- Logowanie nie czeka na ping ani na bazę danych. Liczniki są aktualizowane na podstawie zdarzeń Velocity i obejmują graczy jednego proxy. Kilka równoległych instancji Velocity wymagałoby współdzielenia stanu.
-- Poczekalnie mają płaski świat bez struktur, Netheru i Endu, tryb przygodowy, wyłączone PvP i naturalne pojawianie się mobów, z widocznością 4 i symulacją 3 chunków. Limit `max-players` to 100 na instancję. To ustawienie, a nie wynik testu obciążeniowego.
-- Domyślne granice pamięci to 256–512 MB dla Velocity i 512 MB–1 GB dla każdego Paper. Zmień je dla pojedynczego procesu np. `JAVA_MIN_HEAP=1G JAVA_MAX_HEAP=2G bash start.sh lobby-1`. Dobierz pamięć i liczbę graczy po pomiarach na docelowym sprzęcie.
+Zrestartuj proxy i lobby. Domyślne przyciski Survival i Minigry to przykłady; dodaj własne backendy lub usuń zbędne wpisy. Każda gra może mieć własną etykietę i ikonę w kompasie. Do pierwszych pięciu gier można też dołączyć przez NPC. Gracz może użyć `/server <nazwa>`; transfer również przejdzie przez kolejkę.
+
+Kolejne lobby można dodać przez `bash setup.sh lobby-3 25568`. Dodaj jego adres do `[servers]` i nazwę do `try`, ustaw EULA i uruchom `bash start.sh lobby-3`.
+
+## Kolejka i wydajność
+
+- Każdy login zaczyna się w voidzie. Gdy jest miejsce, proxy wybiera dostępne lobby o najmniejszej sumie graczy i rozpoczętych połączeń. Po wyborze gry gracz wraca do voidu i widzi w pasku akcji swoją pozycję w kolejce do danego celu. Polecenie `/queue leave` pozwala wrócić do kolejki do lobby przed rozpoczęciem transferu.
+- Proxy sprawdza serwery co trzy sekundy i rozsyła graczy w małych partiach. Jeśli backend jest pełny albo nie odpowiada, oczekiwanie trwa do zwolnienia miejsca lub powrotu serwera. Jeśli gra odrzuci wejście z podanym powodem, gracz otrzyma ten komunikat i wróci do kolejki do lobby.
+- W `network/proxy/plugins/soplay-lobby/queue.properties` można ustawić tempo wejść (`transfers-per-second`, domyślnie 6) i opcjonalne limity, np. `capacity.survival=80`. Bez nadpisania proxy używa maksymalnej liczby graczy z odpowiedzi na ping; backend musi odpowiadać na ping statusu. Licznik miejsc i kolejka są lokalne dla jednego proxy.
+- Lobby ma małą wyspę, kompas, NPC bez AI i jeden animowany scoreboard na instancję. Licznik scoreboardu zmienia się przy wejściu i wyjściu, a animacja działa tylko wtedy, gdy ktoś jest na lobby. Plugin blokuje obrażenia, niszczenie i stawianie bloków, przenoszenie przedmiotów oraz głód. Spadnięcie z wyspy lub platformy kolejki przenosi gracza na spawn.
+- Widoczność wynosi 4 chunki, a symulacja 3 chunki. Kolejka ma własny proces Paper i limit 500 połączeń; limit lobby to 100 na proces. To wartości konfiguracyjne. Pamięć można ustawić przez `JAVA_MIN_HEAP` i `JAVA_MAX_HEAP`. Zmierz wydajność z docelową liczbą graczy przed ustaleniem limitów produkcyjnych.
+
+<!-- /coderabbit-ai-generated:v1 -->

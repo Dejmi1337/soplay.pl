@@ -21,11 +21,15 @@ final class LobbyRouter<P, S> {
     }
 
     synchronized S initialServer(P player) {
+        return initialServer(player, server -> true);
+    }
+
+    synchronized S initialServer(P player, Predicate<S> eligible) {
         if (!isActive.test(player)) {
             return null;
         }
         var attempt = joining.get(player);
-        return attempt != null ? attempt.target : reserve(player, new Attempt<>());
+        return attempt != null ? attempt.target : reserve(player, new Attempt<>(), eligible);
     }
 
     synchronized Retry<S> retry(P player, S failed) {
@@ -35,7 +39,7 @@ final class LobbyRouter<P, S> {
         }
         joining.remove(player);
         loads.get(failed).pending--;
-        return new Retry<>(true, isActive.test(player) ? reserve(player, attempt) : null);
+        return new Retry<>(true, isActive.test(player) ? reserve(player, attempt, server -> true) : null);
     }
 
     synchronized void connected(P player, S server) {
@@ -62,13 +66,14 @@ final class LobbyRouter<P, S> {
         loads.get(server).available = available;
     }
 
-    private S reserve(P player, Attempt<S> attempt) {
+    private S reserve(P player, Attempt<S> attempt, Predicate<S> eligible) {
         S best = null;
         int bestSize = Integer.MAX_VALUE;
         for (var entry : loads.entrySet()) {
             var load = entry.getValue();
             int size = load.connected + load.pending;
-            if (load.available && size < bestSize && !attempt.tried.contains(entry.getKey())) {
+            if (load.available && size < bestSize && !attempt.tried.contains(entry.getKey())
+                    && eligible.test(entry.getKey())) {
                 best = entry.getKey();
                 bestSize = size;
             }

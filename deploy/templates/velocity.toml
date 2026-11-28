@@ -11,7 +11,8 @@ ping-passthrough = "disabled"
 [servers]
 lobby-1 = "127.0.0.1:25566"
 lobby-2 = "127.0.0.1:25567"
-# Wpisy w try są pulą poczekalni; serwery gier definiuj tylko w [servers].
+queue = "127.0.0.1:25569"
+# Wpisy w try są pulą poczekalni. Kolejka i serwery gier nie należą do tej listy.
 try = ["lobby-1", "lobby-2"]
 
 [forced-hosts]

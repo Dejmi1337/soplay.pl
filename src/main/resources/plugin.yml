@@ -1,0 +1,5 @@
+name: SoPlayLobby
+version: '1.1.0'
+main: pl.soplay.paper.LobbyPaperPlugin
+api-version: '1.21.11'
+description: Mapa lobby, wybór serwera oraz poczekalnia kolejki SoPlay

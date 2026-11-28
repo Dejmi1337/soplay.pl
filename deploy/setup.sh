@@ -11,6 +11,10 @@ if (( $# != 0 )); then
     echo "Użycie: bash setup.sh [lobby-nazwa port]" >&2
     exit 2
   fi
+  if [[ $port == 25569 ]]; then
+    echo "Port 25569 jest zarezerwowany dla kolejki." >&2
+    exit 2
+  fi
 fi
 
 plugin=downloads/soplay-lobby.jar
@@ -22,7 +26,7 @@ if [[ ! -f $plugin ]]; then
   exit 1
 fi
 
-mkdir -p downloads network/proxy/plugins
+mkdir -p downloads network/proxy/plugins/soplay-lobby
 user_agent='soplay-lobby/1.0 (https://github.com/Dejmi1337/soplay.pl)'
 tmp=
 trap 'if [[ -n $tmp ]]; then rm -f -- "$tmp"; fi' EXIT
@@ -70,23 +74,34 @@ fi
 
 copy_default templates/velocity.toml network/proxy/velocity.toml
 cp -- "$plugin" network/proxy/plugins/soplay-lobby.jar
+copy_default templates/queue.properties network/proxy/plugins/soplay-lobby/queue.properties
 
 make_lobby() {
   local dir=network/$1
-  mkdir -p "$dir/config"
+  mkdir -p "$dir/config" "$dir/plugins"
+  cp -- "$plugin" "$dir/plugins/soplay-lobby.jar"
+  if [[ $1 == queue ]]; then
+    mkdir -p "$dir/plugins/SoPlayLobby"
+    copy_default templates/queue.yml "$dir/plugins/SoPlayLobby/config.yml"
+  fi
   copy_default templates/bukkit.yml "$dir/bukkit.yml"
   copy_default templates/eula.txt "$dir/eula.txt"
   if [[ ! -e $dir/server.properties ]]; then
     local pack=$dir/lobby/datapacks/soplay-lobby
     mkdir -p "$pack"
     cp -R -- templates/datapack/. "$pack/"
-    sed "s/@PORT@/$2/" templates/server.properties > "$dir/server.properties"
+    local max_players=100
+    if [[ $1 == queue ]]; then
+      max_players=500
+    fi
+    sed -e "s/@PORT@/$2/" -e "s/@MAX_PLAYERS@/$max_players/" templates/server.properties > "$dir/server.properties"
   fi
   if [[ ! -e $dir/config/paper-global.yml ]]; then
     sed "s/@SECRET@/$secret/" templates/paper-global.yml > "$dir/config/paper-global.yml"
   fi
 }
 
+make_lobby queue 25569
 if [[ -z $name ]]; then
   make_lobby lobby-1 25566
   make_lobby lobby-2 25567

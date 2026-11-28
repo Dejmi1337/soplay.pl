@@ -9,13 +9,16 @@ if [[ $target == proxy ]]; then
   min=256M
   max=512M
   args=()
-elif [[ $target =~ ^lobby-[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+elif [[ $target == queue || $target =~ ^lobby-[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
   jar=paper.jar
   min=512M
   max=1G
   args=(--nogui)
+  if [[ $target == queue ]]; then
+    max=768M
+  fi
 else
-  echo "Użycie: bash start.sh proxy | lobby-nazwa" >&2
+  echo "Użycie: bash start.sh proxy | queue | lobby-nazwa" >&2
   exit 2
 fi
 
