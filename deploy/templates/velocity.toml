@@ -1,0 +1,21 @@
+config-version = "2.8"
+bind = "0.0.0.0:25565"
+motd = "<aqua>SoPlay.pl"
+show-max-players = 500
+online-mode = true
+force-key-authentication = true
+player-info-forwarding-mode = "modern"
+forwarding-secret-file = "forwarding.secret"
+ping-passthrough = "disabled"
+
+[servers]
+lobby-1 = "127.0.0.1:25566"
+lobby-2 = "127.0.0.1:25567"
+# Wpisy w try są pulą poczekalni; serwery gier definiuj tylko w [servers].
+try = ["lobby-1", "lobby-2"]
+
+[forced-hosts]
+
+[advanced]
+bungee-plugin-message-channel = false
+connection-timeout = 3000

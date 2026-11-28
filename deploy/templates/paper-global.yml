@@ -1,0 +1,8 @@
+_version: 31
+proxies:
+  velocity:
+    enabled: true
+    online-mode: true
+    secret: "@SECRET@"
+spark:
+  enabled: false
